@@ -60,6 +60,14 @@ data class EyeTransform(
     val closedLashLineCurve: LashLineCurve? = null,
     /** Current upper-lid points, unprojected with this frame's camera. */
     val attachmentWorldLine: List<Float3>? = null,
+    /** true si el canto EXTERNO es el último punto de [attachmentWorldLine]
+     * (la línea va ordenada por X en el marco derecho). Lo usa el afinado de
+     * puntas para saber cuál extremo es el lagrimal. */
+    val lateralAtLineEnd: Boolean = true,
+    /** Sobrante de la banda en la esquina externa para ESTE ojo (fracción
+     * del largo de la línea), según su forma — ver
+     * [RendererConfiguration.LASH_ROOT_END_OVERSHOOT_OUTER_NARROW_EXTRA]. */
+    val outerOvershoot: Float = RendererConfiguration.LASH_ROOT_END_OVERSHOOT_OUTER,
 )
 
 /**

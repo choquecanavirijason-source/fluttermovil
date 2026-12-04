@@ -281,6 +281,26 @@ Uint8List buildCatEyeGlb(CatEyeRecipe recipe, {required bool right}) {
           effective.sharpness,
         ).profile(_curlSamples);
 
+  // Ala: la esquina externa se curva menos (outer_curl_drop). Las curvas se
+  // guardan por grado redondeado para no recalcularlas por cada fibra.
+  final outerDrop = recipe.profile?.outerCurlDrop ?? 0.0;
+  final zoneCurls = <String, ({List<double> up, List<double> back})>{};
+  ({List<double> up, List<double> back}) zoneCurl(double t, bool upper) {
+    final base = upper ? upperCurl : curl;
+    final drop = outerDrop * _smooth((t - .55) / .45);
+    if (drop <= .001) return base;
+    final degrees =
+        ((upper ? (effective.degrees + layerCurl).clamp(0.0, 150.0) : effective.degrees) *
+                (1 - drop))
+            .toDouble();
+    final key = '${upper ? 1 : 0}:${(degrees * 2).round()}';
+    return zoneCurls.putIfAbsent(
+      key,
+      () => LashCurl(degrees, effective.position, effective.sharpness)
+          .profile(_curlSamples),
+    );
+  }
+
   /// Apertura del grupo a lo largo de la fibra (0 juntas … 1 abiertas).
   double openAt(double s) {
     final rise = stem <= 0 ? 1.0 : _smooth((s - stem) / (stem * .8));
@@ -298,7 +318,7 @@ Uint8List buildCatEyeGlb(CatEyeRecipe recipe, {required bool right}) {
     double widthScale = 1,
   ]) {
     final x = (.5 - t) * 3, z = _rootZ(x);
-    final profile = liftDeg > 0 ? upperCurl : curl;
+    final profile = zoneCurl(t, liftDeg > 0);
     final lift = liftDeg * math.pi / 180;
     final cosLift = math.cos(lift), sinLift = math.sin(lift);
     // Ancho visual: proporcional al diámetro (0.15 mm = 3× 0.05 mm). Antes

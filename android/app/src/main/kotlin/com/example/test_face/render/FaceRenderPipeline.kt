@@ -351,6 +351,14 @@ object FaceRenderPipeline {
                     headPose.position.z.coerceIn(RendererConfiguration.MIN_DEPTH, RendererConfiguration.MAX_DEPTH),
                 )
             },
+            // La línea de raíz se ordena por X en el marco derecho: el canto
+            // externo es su último punto si queda a la derecha del lagrimal.
+            lateralAtLineEnd = anchor.lateralCanthus.x >= anchor.medialCanthus.x,
+            // Cola de la banda adaptada a la forma de este ojo (redondo → corta, rasgado → más larga).
+            // Valores calibrables en vivo con perf_flags.properties (tail_outer / tail_narrow).
+            outerOvershoot = com.example.test_face.PerfFlags.config.tailOuter +
+                com.example.test_face.PerfFlags.config.tailNarrow *
+                LashLineExtension.narrowness(lidShape?.openShapeRatio ?: eyeLandmarks.opennessRatio),
             eyeWidthPx = anchor.widthPx,
             lidShapeTrusted = lidShapeTrusted,
             // Sin tracker (no debería pasar en el flujo normal) se reporta el

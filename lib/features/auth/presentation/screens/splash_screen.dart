@@ -82,7 +82,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   Future<void> _hydrate() async {
     if (await _devAutoLogin()) return;
     final auth = ref.read(authStateProvider.notifier);
-    final hasToken = await ref.read(secureStorageProvider).hasToken();
+    // Cualquier error al leer la sesión guardada termina en el login: antes
+    // una excepción acá dejaba la app en el fondo verde del splash.
+    bool hasToken;
+    try {
+      hasToken = await ref.read(secureStorageProvider).hasToken();
+    } catch (e) {
+      developer.log('No se pudo leer la sesión: $e', name: 'auth.splash', error: e);
+      hasToken = false;
+    }
     if (!hasToken) {
       if (await _offlineAdminSession('sin token guardado')) return;
       await auth.markSignedOut();

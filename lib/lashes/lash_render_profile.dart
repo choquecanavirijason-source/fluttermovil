@@ -10,7 +10,9 @@ class LashRenderProfile {
       fanSpread,
       megaFanSpread,
       widthMultiplier,
-      fill;
+      fill,
+      // Ala: cuánto menos se curvan las fibras de la esquina externa (0 … 0.8).
+      outerCurlDrop;
   final int spikeEvery, spikeOffset;
   const LashRenderProfile._(
     this.points,
@@ -25,6 +27,7 @@ class LashRenderProfile {
     this.megaFanSpread,
     this.widthMultiplier,
     this.fill,
+    this.outerCurlDrop,
   );
 
   factory LashRenderProfile.fromJson(Map<String, dynamic> json) {
@@ -88,7 +91,7 @@ class LashRenderProfile {
       List.unmodifiable(roots),
       n(json['curl'], 0, 1.2),
       n(json['fan'], 0, 35),
-      n(json['sweep'], -40, 40),
+      n(json['sweep'], -50, 50),
       every,
       offset,
       n(json['spike_multiplier'] ?? 1, .5, 2.5),
@@ -96,6 +99,7 @@ class LashRenderProfile {
       n(json['mega_fan_spread'] ?? 16, 0, 24),
       n(json['width_multiplier'] ?? 1, .4, 1.8),
       n(json['fill'] ?? 1, .5, 2),
+      n(json['outer_curl_drop'] ?? 0, 0, .8),
     );
   }
   double lengthAt(double t, int root) {
@@ -129,5 +133,6 @@ class LashRenderProfile {
     'width_multiplier': widthMultiplier,
     // Solo si cambia: los estilos sin relleno conservan su clave de caché.
     if (fill != 1) 'fill': fill,
+    if (outerCurlDrop != 0) 'outer_curl_drop': outerCurlDrop,
   };
 }

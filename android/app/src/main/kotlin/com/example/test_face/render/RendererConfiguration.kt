@@ -23,12 +23,36 @@ object RendererConfiguration {
      * comisura. Subir si sigue corto, bajar si se pasa del ojo. */
     const val LASH_ROOT_END_OVERSHOOT = 0.0f
 
+    /** Sobrante extra de la banda SOLO en la esquina EXTERNA (fracción del
+     * largo de la línea): la banda sigue el párpado un poco más allá del
+     * canto que marca MediaPipe, donde todavía nacen pestañas reales. El
+     * lagrimal no cambia. 0 = sin sobrante externo. */
+    const val LASH_ROOT_END_OVERSHOOT_OUTER = 0.11f
+
+    /** Cola EXTRA de la banda en la esquina externa para ojos rasgados
+     * (escala con la forma del ojo abierto, igual criterio que
+     * [LashLineExtension.narrowness]: 0 en ojos redondos … completo en
+     * rasgados/estrechos). Así la cola se adapta a cada tipo de ojo: los
+     * redondos casi no la necesitan y en los rasgados el párpado sigue más
+     * allá del canto. Total = [LASH_ROOT_END_OVERSHOOT_OUTER] + esto × forma. */
+    const val LASH_ROOT_END_OVERSHOOT_OUTER_NARROW_EXTRA = 0.06f
+
+    /** Giro máximo (grados) de la prolongación de la línea más allá de la
+     * punta. La prolongación sigue la MISMA curvatura del párpado en su
+     * extremo (un arco), no una recta: en ojos redondos baja abrazando el
+     * ojo y en rasgados sigue casi derecha. Este tope evita que una
+     * curvatura ruidosa la enrosque. */
+    const val LASH_ROOT_EXTENSION_MAX_TURN_DEG = 45f
+
     /** Suavizado de la línea de raíz (LashRootBinding): cuánto se acerca
      * cada punto interior del párpado al promedio de sus vecinos antes de
      * trazar la curva. 0 = pasa exacto por los landmarks (con su temblor);
      * 0.5 = filtro [1,2,1]/4. Las puntas (comisuras) nunca se mueven. Subir
      * si la curva se ve ondulada; bajar si se despega del párpado. */
-    const val LASH_ROOT_LINE_SMOOTHING = 0.5f
+    // 0.5 → 0.25 (2026-11-30): en la esquina externa, donde el párpado baja
+    // rápido, el suavizado aplanaba la línea y la despegaba del párpado (se
+    // veía la base de las pestañas reales entre lo rosa y el ojo).
+    const val LASH_ROOT_LINE_SMOOTHING = 0.25f
 
     /** Cola de la línea de pestañas más allá del canto externo, como
      * fracción de la distancia entre cantos, para TODOS los ojos (ver
@@ -48,7 +72,9 @@ object RendererConfiguration {
     /** Separación mínima entre puntos de la línea de raíz (fracción del
      * largo): puntos más juntos se descartan. Casi encimados, la tangente
      * del spline se disparaba y estiraba las fibras de la punta. */
-    const val LASH_ROOT_LINE_MIN_GAP = 0.04f
+    // 0.04 → 0.02 (2026-11-30): con 0.04 se descartaba el punto del párpado más cercano a la esquina externa
+    // y la curva iba directo al canto, pasando por ENCIMA del borde del párpado (quedaba una franja sin cubrir).
+    const val LASH_ROOT_LINE_MIN_GAP = 0.02f
 
     /** Afinado de las puntas de la banda (ver LashMeshBender): en este tramo
      * final de cada extremo (fracción del largo de la línea) las fibras se
@@ -58,6 +84,20 @@ object RendererConfiguration {
 
     /** Altura de la fibra en la punta misma, relativa a la original. */
     const val LASH_END_TAPER_MIN = 0.5f
+
+    /** ¿El afinado de puntas se aplica también en la esquina EXTERNA?
+     * false (2026-11-30): solo en el lagrimal. En una extensión real las
+     * fibras externas son las más largas y se abren hacia la sien; afinarlas
+     * a la mitad dejaba la esquina externa sin cubrir aunque el diseño del
+     * estilo las pidiera largas. true = comportamiento anterior (las dos
+     * puntas afinadas por igual). */
+    const val LASH_END_TAPER_OUTER = false
+
+    /** Con [LASH_END_TAPER_OUTER] = false: altura de la fibra en la punta
+     * EXTERNA, relativa a la original. Suave (0.8) para que la banda no
+     * termine cortada de golpe pero las fibras externas sigan largas.
+     * Vale igual para todos los ojos y estilos (fracción, no píxeles). */
+    const val LASH_END_TAPER_OUTER_MIN = 0.8f
 
     /** Cuánto se orienta cada fibra perpendicular al borde del párpado en
      * vez de vertical (ver LashMeshBender, root binding). 0 = todas
@@ -73,7 +113,7 @@ object RendererConfiguration {
      * natural sale del párpado hacia adelante y se curva hacia arriba; con 0
      * las fibras nacen verticales y se ven "paradas" a 90°. Subir = más
      * proyectada (y más corta vista de frente). */
-    const val LASH_PROJECTION_DEG = 90f
+    const val LASH_PROJECTION_DEG = 95f
 
     /** Fracción de [LASH_PROJECTION_DEG] que conserva la PUNTA de la fibra.
      * 0 = la punta vuelve a vertical (la fibra termina justo encima de la

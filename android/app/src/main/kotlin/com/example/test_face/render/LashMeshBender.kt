@@ -304,8 +304,12 @@ object LashMeshBender {
                 // fibra seguía la curva del párpado, "doblada").
                 val rootX = rootXs?.takeIf { it.size == raw.vertices.size }?.get(i) ?: pos.x
                 val lateral = pos.x - rootX
-                val u = 0.5f + ((rootX - rootBinding.sourceMinX) /
+                val uBoth = 0.5f + ((rootX - rootBinding.sourceMinX) /
                     (rootBinding.sourceMaxX - rootBinding.sourceMinX) - 0.5f) * (1f + 2f * overshoot)
+                // Sobrante solo del lado del canto externo (el lagrimal queda igual).
+                val outerOvershoot = rootBinding.outerOvershoot
+                val u = if (rootBinding.lateralAtEnd) uBoth * (1f + outerOvershoot)
+                    else uBoth * (1f + outerOvershoot) - outerOvershoot
                 // Curva suave por los landmarks (no tramos rectos: daban
                 // esquinas en cada punto del párpado).
                 rootBinding.sampleInto(u, rootSample)
@@ -315,13 +319,26 @@ object LashMeshBender {
                 // que queda más corta y abierta hacia afuera, como una
                 // extensión real. Sin esto la banda terminaba con fibras
                 // largas cortadas de golpe en la esquina.
-                val endDist = minOf(u, 1f - u)
+                // Solo en el lagrimal salvo que LASH_END_TAPER_OUTER pida las
+                // dos puntas: la esquina externa conserva fibras largas.
                 val taperSpan = RendererConfiguration.LASH_END_TAPER_SPAN
-                val taper = if (taperSpan <= 0f) 1f else {
-                    val e = (endDist / taperSpan).coerceIn(0f, 1f)
-                    val sm = e * e * (3f - 2f * e)
-                    RendererConfiguration.LASH_END_TAPER_MIN +
-                        (1f - RendererConfiguration.LASH_END_TAPER_MIN) * sm
+                fun taperAt(dist: Float, min: Float): Float {
+                    if (taperSpan <= 0f) return 1f
+                    val e = (dist / taperSpan).coerceIn(0f, 1f)
+                    return min + (1f - min) * (e * e * (3f - 2f * e))
+                }
+                val taper = if (RendererConfiguration.LASH_END_TAPER_OUTER) {
+                    taperAt(minOf(u, 1f - u), RendererConfiguration.LASH_END_TAPER_MIN)
+                } else {
+                    // Distancias a cada punta REAL de la banda (la externa incluye
+                    // su sobrante). Lagrimal: afinado normal; externa: suave, para
+                    // que no termine cortada de golpe pero siga cubriendo la esquina.
+                    val medialDist = if (rootBinding.lateralAtEnd) u else 1f - u
+                    val lateralDist = if (rootBinding.lateralAtEnd) (1f + outerOvershoot) - u else u + outerOvershoot
+                    minOf(
+                        taperAt(medialDist, RendererConfiguration.LASH_END_TAPER_MIN),
+                        taperAt(lateralDist, RendererConfiguration.LASH_END_TAPER_OUTER_MIN),
+                    )
                 }
                 // Orientación: la fibra crece perpendicular al borde del
                 // párpado, no siempre "hacia arriba". Con la raíz pegada a la

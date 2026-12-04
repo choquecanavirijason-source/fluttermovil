@@ -1125,6 +1125,8 @@ class LashRenderer(
                 line, smoothed.position + (dropped?.positionDelta ?: Float3()),
                 dropped?.rotation ?: smoothed.rotation, smoothed.scale,
                 slot.rootBandMinX, slot.rootBandMaxX,
+                lateralIsLast = transform.lateralAtLineEnd,
+                outerOvershoot = transform.outerOvershoot,
             )
         } else null
         val closedCurve = transform.closedLashLineCurve

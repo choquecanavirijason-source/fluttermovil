@@ -126,6 +126,11 @@ object PerfFlags {
          * antes (pasa por One Euro y extrapolación). Ver
          * [com.example.test_face.render.LashRenderer]. */
         val closedShiftInFollower: Boolean = true,
+        /** `tail_outer`: cola de la banda en la esquina externa (fracción del
+         * largo de la línea), para calibrar en vivo sin recompilar. */
+        val tailOuter: Float = com.example.test_face.render.RendererConfiguration.LASH_ROOT_END_OVERSHOOT_OUTER,
+        /** `tail_narrow`: cola extra en ojos rasgados (ver la anterior). */
+        val tailNarrow: Float = com.example.test_face.render.RendererConfiguration.LASH_ROOT_END_OVERSHOOT_OUTER_NARROW_EXTRA,
     )
 
     /** Resultado de una lectura del archivo, para [CameraXManager]'s
@@ -249,6 +254,8 @@ object PerfFlags {
             absMaxExtrapMs = number("abs_max_extrap", Config().absMaxExtrapMs, 50f..1000f),
             previewLatencyMs = number("preview_latency", Config().previewLatencyMs, 0f..300f),
             closedShiftInFollower = onOff("closed_shift", default = true, on = "follower", off = "anchor"),
+            tailOuter = number("tail_outer", Config().tailOuter, 0f..0.3f),
+            tailNarrow = number("tail_narrow", Config().tailNarrow, 0f..0.3f),
         )
         val entries = props.stringPropertyNames().sorted()
             .joinToString(",") { "$it=${props.getProperty(it).trim()}" }
@@ -291,7 +298,8 @@ object PerfFlags {
             "euro_pos_ref=${cfg.euroPosRef} euro_rot_ref=${cfg.euroRotRef} " +
             "interval_margin=${cfg.intervalMarginMs} abs_max_extrap=${cfg.absMaxExtrapMs} " +
             "preview_latency=${cfg.previewLatencyMs} " +
-            "closed_shift=${if (cfg.closedShiftInFollower) "follower" else "anchor"}"
+            "closed_shift=${if (cfg.closedShiftInFollower) "follower" else "anchor"} " +
+            "tail_outer=${cfg.tailOuter} tail_narrow=${cfg.tailNarrow}"
 
     private const val TAG = "CameraXManager"
 }
